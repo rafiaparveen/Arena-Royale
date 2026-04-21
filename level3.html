@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Arena Royale - Level 3: DAYLIGHT STRIKE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap" rel="stylesheet">
+    <style>
+        :root { --cyan: #00d2ff; --red: #ff4b2b; --green: #2ecc71; --sand: #f1c40f; --dark: #2c3e50; }
+        body { margin: 0; overflow: hidden; background: #27ae60; font-family: 'Orbitron', sans-serif; cursor: crosshair; }
+
+        #game-world {
+            position: absolute; width: 4000px; height: 4000px;
+            background-color: #2ecc71;
+            background-image: 
+                radial-gradient(#27ae60 10%, transparent 10%),
+                linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px),
+                linear-gradient(0deg, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px, 200px 200px, 200px 200px;
+        }
+
+        /* UI Panel */
+        .ui-panel {
+            position: fixed; top: 20px; left: 20px; z-index: 1000;
+            background: rgba(255,255,255,0.9); padding: 15px; border: 3px solid var(--dark); border-radius: 12px; color: var(--dark);
+            box-shadow: 5px 5px 0px var(--dark);
+        }
+        .hp-container { width: 180px; height: 15px; background: #bdc3c7; border-radius: 8px; overflow: hidden; margin: 8px 0; border: 2px solid var(--dark); }
+        #player-hp-fill { height: 100%; width: 100%; background: var(--green); transition: 0.2s; }
+
+        /* Pause Button UI */
+        #pause-trigger {
+            position: fixed; top: 20px; right: 200px; z-index: 1001;
+            background: var(--dark); color: white; border: 3px solid var(--sand);
+            padding: 10px 20px; cursor: pointer; border-radius: 8px; font-family: 'Orbitron';
+            box-shadow: 4px 4px 0px #7f8c8d;
+        }
+
+        /* Radar */
+        #radar {
+            position: fixed; top: 20px; right: 20px; width: 140px; height: 140px;
+            background: rgba(255, 255, 255, 0.8); border: 3px solid var(--dark); border-radius: 15px; z-index: 1000;
+        }
+        .radar-dot { position: absolute; width: 8px; height: 8px; background: var(--red); border-radius: 50%; }
+
+        /* Objects */
+        .wall { position: absolute; width: 100px; height: 100px; background: #7f8c8d; border: 4px solid #34495e; border-radius: 10px; z-index: 600; }
+        #heli { position: absolute; font-size: 110px; z-index: 2000; pointer-events: none; filter: drop-shadow(0 20px 10px rgba(0,0,0,0.3)); }
+
+        /* Characters */
+        .human { position: absolute; width: 60px; height: 60px; z-index: 500; display: flex; align-items: center; justify-content: center; }
+        .emoji { font-size: 50px; z-index: 5; }
+        .gun { position: absolute; width: 35px; height: 8px; background: var(--dark); right: -10px; top: 30px; border-radius: 4px; transform-origin: left center; }
+        
+        /* Bullets */
+        .bullet { position: absolute; width: 15px; height: 5px; background: #f39c12; border-radius: 2px; z-index: 400; box-shadow: 0 0 5px orange; }
+        .e-bullet { position: absolute; width: 10px; height: 4px; background: #c0392b; border-radius: 2px; z-index: 400; }
+
+        /* Menus */
+        #menu, #pause-menu {
+            position: fixed; inset: 0; background: rgba(44, 62, 80, 0.95); z-index: 5000;
+            display: none; flex-direction: column; align-items: center; justify-content: center; color: white;
+            text-align: center; backdrop-filter: blur(8px);
+        }
+        .btn-link, .btn-action { 
+            text-decoration: none; display: inline-block;
+            margin: 10px; padding: 15px 40px; background: var(--sand); border: none; cursor: pointer; 
+            font-family: 'Orbitron'; font-weight: bold; font-size: 18px; border-radius: 8px; color: var(--dark); 
+            box-shadow: 4px 4px 0px #95a5a6; transition: 0.2s; min-width: 280px;
+        }
+        .btn-link:hover, .btn-action:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0px #7f8c8d; }
+        @media (max-width: 768px) {
+
+    body {
+        cursor: default;
+    }
+
+    #game-world {
+        transform: scale(0.7);
+        transform-origin: top left;
+    }
+
+    .ui-panel {
+        font-size: 12px;
+        padding: 8px;
+    }
+
+    .hp-container {
+        width: 120px;
+    }
+
+    #radar {
+        width: 80px;
+        height: 80px;
+    }
+
+    #pause-trigger {
+        font-size: 10px;
+        padding: 6px 10px;
+    }
+
+    .emoji {
+        font-size: 30px;
+    }
+
+    .btn-link, .btn-action {
+        font-size: 14px;
+        min-width: 160px;
+        padding: 10px 18px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    #game-world {
+        transform: scale(0.5);
+    }
+
+    .ui-panel {
+        top: 10px;
+        left: 10px;
+        font-size: 11px;
+    }
+
+    #radar {
+        display: none;
+    }
+
+    #pause-trigger {
+        top: 10px;
+        right: 10px;
+        font-size: 9px;
+    }
+
+    .btn-link, .btn-action {
+        width: 90%;
+        min-width: unset;
+    }
+}
+    </style>
+</head>
+<body>
+
+    <div class="ui-panel">
+        <div style="font-weight: bold; font-size: 20px;">TAIMUR: L-3</div>
+        <div class="hp-container"><div id="player-hp-fill"></div></div>
+        <div id="timer">TIME: 100s</div>
+        <div style="font-size: 14px;">TARGETS: <span id="k-count">6</span></div>
+    </div>
+
+    <button id="pause-trigger" onclick="togglePause()">PAUSE (ESC)</button>
+
+    <div id="radar"></div>
+    
+    <div id="menu">
+        <h1 id="m-title" style="font-size: 40px; letter-spacing: 5px; margin-bottom: 30px;">MISSION ACCOMPLISHED</h1>
+        <a href="level4.html" class="btn-link">NEXT MISSION</a> 
+        <button class="btn-action" style="background:#ecf0f1" onclick="window.location.href='./levels.html'">BACK TO LOBBY</button>
+        <button class="btn-action" style="background:#bdc3c7" onclick="location.reload()">RETRY LEVEL</button>
+    </div>
+
+    <div id="pause-menu">
+        <h1 style="font-size: 40px; color: var(--sand); margin-bottom: 20px;">GAME PAUSED</h1>
+        <button class="btn-action" onclick="togglePause()">RESUME STRIKE</button>
+        <button class="btn-action" style="background:#ecf0f1" onclick="window.location.href='./levels.html'">QUIT TO LOBBY</button>
+    </div>
+
+    <audio id="bgMusic" loop src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"></audio>
+    <audio id="sndShot" src="https://www.soundjay.com/mechanical/sounds/gun-gunshot-01.mp3"></audio>
+    <audio id="sndKill" src="https://assets.mixkit.co/active_storage/sfx/1691/1691-preview.mp3"></audio>
+
+    <div id="game-world">
+        <div id="heli">🚁</div>
+        <div id="player" class="human">
+            <div class="emoji">🥷</div>
+            <div class="gun" id="gun"></div>
+        </div>
+    </div>
+
+    <script>
+        const world = document.getElementById('game-world');
+        const player = document.getElementById('player');
+        const gun = document.getElementById('gun');
+        const heli = document.getElementById('heli');
+        const radar = document.getElementById('radar');
+        const hpFill = document.getElementById('player-hp-fill');
+        const menu = document.getElementById('menu');
+        const pauseMenu = document.getElementById('pause-menu');
+
+        let pX = 2000, pY = 2000, pHP = 100, score = 6, timeLeft = 100;
+        let enemies = [], obstacles = [], keys = {}, angle = 0, isPaused = false;
+
+        function init() {
+            for(let i=0; i<25; i++) {
+                let ox = 500 + Math.random() * 3000, oy = 500 + Math.random() * 3000;
+                if(Math.hypot(ox-pX, oy-pY) < 300) continue;
+                let wall = document.createElement('div');
+                wall.className = 'wall'; wall.style.left = ox + 'px'; wall.style.top = oy + 'px';
+                world.appendChild(wall);
+                obstacles.push({x: ox, y: oy, w: 100, h: 100});
+            }
+            spawnEnemies(6);
+        }
+
+        function togglePause() {
+            if(menu.style.display === 'flex') return;
+            isPaused = !isPaused;
+            pauseMenu.style.display = isPaused ? 'flex' : 'none';
+            if(!isPaused) {
+                document.getElementById('bgMusic').play();
+                update();
+            } else {
+                document.getElementById('bgMusic').pause();
+            }
+        }
+
+        window.onkeydown = e => { 
+            if(e.code === 'Escape') togglePause();
+            keys[e.code] = true; 
+            if(!isPaused) document.getElementById('bgMusic').play(); 
+        };
+        window.onkeyup = e => keys[e.code] = false;
+
+        window.onmousemove = e => {
+            if(isPaused) return;
+            const rect = player.getBoundingClientRect();
+            angle = Math.atan2(e.clientY - (rect.top + 30), e.clientX - (rect.left + 30));
+            gun.style.transform = `rotate(${angle}rad)`;
+        };
+
+        window.onmousedown = () => {
+            if(isPaused || menu.style.display === 'flex') return;
+            document.getElementById('sndShot').currentTime = 0;
+            document.getElementById('sndShot').play();
+            fire(pX + 30, pY + 30, angle, true);
+        };
+
+        function fire(x, y, ang, isPlayer) {
+            const b = document.createElement('div');
+            b.className = isPlayer ? 'bullet' : 'e-bullet';
+            b.style.left = x + 'px'; b.style.top = y + 'px';
+            b.style.transform = `rotate(${ang}rad)`;
+            world.appendChild(b);
+            const speed = isPlayer ? 25 : 10;
+            const vx = Math.cos(ang) * speed, vy = Math.sin(ang) * speed;
+            
+            let bLoop = setInterval(() => {
+                if(isPaused) return;
+                x += vx; y += vy;
+                b.style.left = x + 'px'; b.style.top = y + 'px';
+                if(isPlayer) {
+                    enemies.forEach((en, i) => {
+                        if(Math.hypot(x - en.x, y - en.y) < 40) {
+                            document.getElementById('sndKill').play();
+                            en.el.remove(); en.dot.remove(); enemies.splice(i, 1);
+                            score--; document.getElementById('k-count').innerText = score;
+                            if(score <= 0) showMenu("MISSION ACCOMPLISHED");
+                            b.remove(); clearInterval(bLoop);
+                        }
+                    });
+                } else {
+                    if(Math.hypot(x - (pX+30), y - (pY+30)) < 30) {
+                        pHP -= 10; hpFill.style.width = pHP + '%';
+                        if(pHP <= 0) showMenu("WASTED");
+                        b.remove(); clearInterval(bLoop);
+                    }
+                }
+                obstacles.forEach(o => {
+                    if(x > o.x && x < o.x+o.w && y > o.y && y < o.y+o.h) { b.remove(); clearInterval(bLoop); }
+                });
+                if(Math.hypot(x-pX, y-pY) > 900) { b.remove(); clearInterval(bLoop); }
+            }, 20);
+        }
+
+        function spawnEnemies(n) {
+            for(let i=0; i<n; i++) {
+                const div = document.createElement('div'); div.className = 'human';
+                div.innerHTML = `<div class="emoji">💂</div>`;
+                let ex = 500 + Math.random() * 3000, ey = 500 + Math.random() * 3000;
+                div.style.left = ex + 'px'; div.style.top = ey + 'px';
+                world.appendChild(div);
+                const dot = document.createElement('div'); dot.className = 'radar-dot'; radar.appendChild(dot);
+                enemies.push({ el: div, x: ex, y: ey, dot: dot, lastFire: Date.now() });
+            }
+        }
+
+        function update() {
+            if(isPaused || menu.style.display === 'flex') return;
+            
+            let nX = pX, nY = pY, s = 7;
+            if(keys['KeyW']) nY -= s; if(keys['KeyS']) nY += s;
+            if(keys['KeyA']) nX -= s; if(keys['KeyD']) nX += s;
+
+            let canMove = true;
+            obstacles.forEach(o => {
+                if(nX+50 > o.x && nX < o.x+o.w && nY+50 > o.y && nY < o.y+o.h) canMove = false;
+            });
+            if(canMove) { pX = nX; pY = nY; }
+
+            player.style.left = pX + 'px'; player.style.top = pY + 'px';
+            heli.style.left = (pX - 100) + 'px'; heli.style.top = (pY - 200) + 'px';
+            window.scrollTo(pX - window.innerWidth/2, pY - window.innerHeight/2);
+
+            enemies.forEach(en => {
+                en.dot.style.left = 70 + (en.x - pX) / 20 + 'px';
+                en.dot.style.top = 70 + (en.y - pY) / 20 + 'px';
+                if(Math.hypot(pX-en.x, pY-en.y) < 500 && Date.now() - en.lastFire > 4000) {
+                    fire(en.x+30, en.y+30, Math.atan2(pY-en.y, pX-en.x), false);
+                    en.lastFire = Date.now();
+                }
+            });
+            requestAnimationFrame(update);
+        }
+
+        function showMenu(t) { 
+            menu.style.display = 'flex'; 
+            document.getElementById('m-title').innerText = t; 
+        }
+        
+        setInterval(() => { 
+            if(!isPaused && timeLeft > 0 && menu.style.display !== 'flex') { 
+                timeLeft--; 
+                document.getElementById('timer').innerText = `TIME: ${timeLeft}s`; 
+            } else if(timeLeft <= 0) {
+                showMenu("WASTED");
+            }
+        }, 1000);
+
+        init(); update();
+    </script>
+</body>
+</html>

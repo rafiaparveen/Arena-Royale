@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARENA ROYALE - Initializing</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cyan: #00e5ff;
+            --cyan-dim: #00b8d4;
+            --gold: #ffc107;
+            --red: #ff4757;
+            --bg-dark: #0a0e1a;
+            --panel: rgba(10, 20, 40, 0.9);
+            --border: rgba(0, 229, 255, 0.4);
+        }
+
+        body {
+            margin: 0; padding: 0; height: 100vh; overflow: hidden;
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-dark);
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .bg-animation {
+            position: fixed; inset: 0; z-index: -1;
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), 
+                        url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070');
+            background-size: cover; background-position: center;
+        }
+
+        .grid-overlay {
+            position: fixed; inset: 0; z-index: 0;
+            background-image:
+                repeating-linear-gradient(0deg, transparent, transparent 2%, rgba(0, 229, 255, 0.02) 2%, rgba(0, 229, 255, 0.02) 3%),
+                repeating-linear-gradient(90deg, transparent, transparent 2%, rgba(0, 229, 255, 0.02) 2%, rgba(0, 229, 255, 0.02) 3%);
+        }
+
+        #loadingScreen { position: relative; z-index: 10; text-align: center; display: flex; flex-direction: column; align-items: center; }
+
+        .logo-main {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(4rem, 12vw, 10rem);
+            font-weight: 900;
+            background: linear-gradient(45deg, #fff, var(--cyan), var(--gold), var(--red));
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 60px rgba(255,255,255,0.5);
+            animation: logoGlow 2s ease-in-out infinite alternate;
+        }
+
+        .logo-sub { font-size: 1.2rem; color: var(--cyan); font-weight: 700; letter-spacing: 8px; margin-bottom: 3rem; }
+
+        @keyframes logoGlow {
+            from { filter: drop-shadow(0 0 20px var(--cyan)); }
+            to { filter: drop-shadow(0 0 40px var(--gold)); }
+        }
+
+        .start-btn {
+            padding: 1.2rem 3rem; background: linear-gradient(45deg, var(--cyan), var(--cyan-dim));
+            border: none; border-radius: 12px; color: #000; font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem; font-weight: 900; letter-spacing: 2px; cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.5), inset 0 0 10px rgba(255,255,255,0.5);
+            transition: all 0.3s ease; position: relative; overflow: hidden;
+        }
+
+        .start-btn:hover { transform: scale(1.1) translateY(-5px); box-shadow: 0 0 40px var(--cyan); }
+
+        .loading-bar {
+            width: 400px; height: 12px; background: rgba(255,255,255,0.1);
+            border-radius: 10px; overflow: hidden; border: 2px solid var(--cyan);
+            margin: 2rem 0; display: none; box-shadow: 0 0 15px var(--cyan);
+        }
+
+        .loading-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--gold), var(--red)); width: 0%; position: relative; }
+
+        .loading-text { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: var(--cyan); letter-spacing: 2px; display: none; }
+        @media (max-width: 768px) {
+
+    .logo-main {
+        font-size: 4.5rem;
+        text-align: center;
+    }
+
+    .logo-sub {
+        font-size: 1rem;
+        letter-spacing: 5px;
+    }
+
+    .start-btn {
+        padding: 1rem 2rem;
+        font-size: 1rem;
+    }
+
+    .loading-bar {
+        width: 80%;
+        height: 10px;
+    }
+
+    .loading-text {
+        font-size: 0.9rem;
+        text-align: center;
+        padding: 0 10px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .logo-main {
+        font-size: 3rem;
+    }
+
+    .logo-sub {
+        font-size: 0.9rem;
+        letter-spacing: 3px;
+    }
+
+    .start-btn {
+        width: 85%;
+        font-size: 0.9rem;
+    }
+
+    .loading-bar {
+        width: 90%;
+    }
+
+    #loadingScreen {
+        padding: 20px;
+    }
+}
+    </style>
+</head>
+<body>
+
+    <div class="bg-animation"></div>
+    <div class="grid-overlay"></div>
+
+    <audio id="bgMusic" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="loadingScreen">
+        <div class="logo-container">
+            <div class="logo-main">ARENA</div>
+            <div class="logo-sub">ROYALE</div>
+        </div>
+
+        <button id="startBtn" class="start-btn" onclick="startLoading()">ENTER ARENA</button>
+
+        <div class="loading-bar" id="barContainer">
+            <div class="loading-fill" id="fill"></div>
+        </div>
+        <div class="loading-text" id="status">INITIALIZING SYSTEMS...</div>
+    </div>
+
+    <script>
+        
+
+
+        // 1. Audio object banayen (Source har jagah same honi chahiye)
+const gameMusic = new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3");
+gameMusic.loop = true;
+
+function handleMusic() {
+    // 2. Storage se check karo music kahan tak chala tha
+    const savedTime = localStorage.getItem('musicTime');
+    const isPlaying = localStorage.getItem('musicPlaying');
+
+    if (savedTime) {
+        gameMusic.currentTime = parseFloat(savedTime);
+    }
+
+    if (isPlaying === 'true') {
+        gameMusic.play().catch(() => {
+            // Browser security: Pehli click par music resume ho jayega
+            window.addEventListener('click', () => {
+                gameMusic.play();
+            }, { once: true });
+        });
+    }
+}
+        const music = document.getElementById('bgMusic');
+
+        // Music position save karne ka function
+        function saveMusicState() {
+            localStorage.setItem('arenaMusicTime', music.currentTime);
+            localStorage.setItem('arenaMusicPlaying', 'true');
+        }
+
+        function startLoading() {
+            // 1. Play Music and start saving its state
+            music.play().then(() => {
+                localStorage.setItem('arenaMusicPlaying', 'true');
+                // Har 500ms baad time save karega
+                setInterval(saveMusicState, 500);
+            }).catch(e => console.log("Click again to play music!"));
+
+            // 2. UI Transitions
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('barContainer').style.display = 'block';
+            document.getElementById('status').style.display = 'block';
+
+            const fill = document.getElementById('fill');
+            const status = document.getElementById('status');
+            let progress = 0;
+
+            const interval = setInterval(() => {
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    status.innerText = "ACCESS GRANTED!";
+                    setTimeout(() => {
+                        // Page change hone se pehle aakhri baar time save
+                        saveMusicState();
+                        window.location.href = "./login  page.html"; 
+                    }, 1000);
+                } else {
+                    progress += Math.random() * 3;
+                    if(progress > 100) progress = 100;
+                    fill.style.width = progress + '%';
+                    
+                    if(progress > 30) status.innerText = "LOADING MAPS...";
+                    if(progress > 60) status.innerText = "CONNECTING SERVERS...";
+                    if(progress > 85) status.innerText = "READY FOR BATTLE!";
+                }
+            }, 60);
+        }
+    </script>
+</body>
+</html>

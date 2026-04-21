@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arena Royale - Lobby</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cyan: #00e5ff;
+            --cyan-dim: #00b8d4;
+            --gold: #ffc107;
+            --bg-dark: #0a0e1a;
+            --panel: rgba(10, 20, 40, 0.85);
+            --border: rgba(0, 229, 255, 0.3);
+            --green: #00e676;
+            --text: #cde8ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Fixed Background Image */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), 
+                        url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .bg::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(0deg, transparent, transparent 49px, rgba(0, 229, 255, 0.04) 50px),
+                repeating-linear-gradient(90deg, transparent, transparent 49px, rgba(0, 229, 255, 0.04) 50px);
+            animation: gridPulse 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes gridPulse { from { opacity: 0.5; } to { opacity: 1; } }
+
+        .wrapper {
+            position: relative;
+            z-index: 10;
+            display: grid;
+            grid-template-rows: 80px 1fr;
+            height: 100vh;
+            padding: 0 16px 16px;
+            gap: 10px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .game-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .game-title .arena { font-size: 40px; font-weight: 900; color: #fff; letter-spacing: 4px; }
+        .game-title .royale { font-size: 20px; font-weight: 700; letter-spacing: 8px; color: var(--cyan); }
+
+        .main {
+            display: grid;
+            grid-template-columns: 220px 1fr 300px;
+            gap: 15px;
+            height: 100%;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            backdrop-filter: blur(12px);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Center Section: Transparent (No Panel) */
+        .center-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+        }
+
+        .nickname-input input {
+            padding: 16px 25px; 
+            background: rgba(0, 20, 40, 0.9);
+            border: 2px solid var(--cyan-dim); 
+            border-radius: 8px; 
+            color: #fff; 
+            text-align: center;
+            font-size: 1.3rem;
+            width: 350px;
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
+            outline: none;
+        }
+
+        .join-btn {
+            padding: 18px 70px; 
+            background: var(--cyan); 
+            border: none;
+            color: #000; 
+            font-family: 'Orbitron'; 
+            font-weight: 900;
+            letter-spacing: 3px; 
+            cursor: pointer;
+            border-radius: 10px;
+            box-shadow: 0 0 25px rgba(0, 229, 255, 0.5);
+            transition: 0.3s;
+        }
+
+        .join-btn:hover {
+            transform: scale(1.05);
+            background: #fff;
+            box-shadow: 0 0 40px var(--cyan);
+        }
+
+        /* Player List Styles */
+        .player-list { padding: 15px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+        .player-row { display: flex; align-items: center; gap: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 6px; }
+        .online-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+
+        /* Original Tabbed Content Styles */
+        .tabs { display: flex; border-bottom: 1px solid var(--border); }
+        .tab { flex: 1; padding: 12px; text-align: center; font-size: 11px; cursor: pointer; color: rgba(255,255,255,0.4); font-family: 'Orbitron'; }
+        .tab.active { color: #fff; background: rgba(0,229,255,0.1); border-bottom: 2px solid var(--cyan); }
+
+        .char-figure { width: 220px; height: 220px; border-radius: 15px; overflow: hidden; animation: charFloat 3s infinite ease-in-out; border: 1px solid var(--border); }
+        .char-figure video { width: 100%; height: 100%; object-fit: cover; }
+        @keyframes charFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        .custom-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+        .custom-btn { display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+
+        .lb-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: rgba(255,255,255,0.03); margin-bottom: 6px; border-radius: 6px; }
+        /* ================= RESPONSIVE DESIGN ================= */
+
+/* Tablets */
+@media (max-width: 1024px) {
+    .main {
+        grid-template-columns: 180px 1fr 250px;
+    }
+
+    .nickname-input input {
+        width: 280px;
+        font-size: 1.1rem;
+    }
+
+    .join-btn {
+        padding: 14px 40px;
+        font-size: 14px;
+    }
+
+    .char-figure {
+        width: 180px;
+        height: 180px;
+    }
+}
+
+/* Mobile Devices */
+@media (max-width: 768px) {
+
+    body {
+        overflow-y: auto;
+    }
+
+    .wrapper {
+        grid-template-rows: auto 1fr;
+        padding: 10px;
+    }
+
+    .topbar {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .game-title {
+        position: static;
+        transform: none;
+    }
+
+    .game-title .arena {
+        font-size: 26px;
+    }
+
+    .game-title .royale {
+        font-size: 14px;
+    }
+
+    /* MAIN STACK */
+    .main {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .panel {
+        height: auto;
+    }
+
+    /* Center Section */
+    .center-content {
+        order: -1;
+    }
+
+    .nickname-input input {
+        width: 100%;
+        max-width: 260px;
+        font-size: 1rem;
+        padding: 12px;
+    }
+
+    .join-btn {
+        width: 100%;
+        max-width: 260px;
+        padding: 14px;
+        font-size: 13px;
+    }
+
+    /* Player List */
+    .player-list {
+        max-height: 150px;
+    }
+
+    /* Character */
+    .char-figure {
+        width: 150px;
+        height: 150px;
+    }
+
+    .custom-btns {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+    }
+
+    .custom-btn {
+        font-size: 10px;
+        padding: 6px;
+    }
+}
+
+/* Small Phones */
+@media (max-width: 480px) {
+
+    .game-title .arena {
+        font-size: 20px;
+    }
+
+    .game-title .royale {
+        font-size: 12px;
+        letter-spacing: 4px;
+    }
+
+    .nickname-input input {
+        max-width: 220px;
+    }
+
+    .join-btn {
+        max-width: 220px;
+    }
+
+    .char-figure {
+        width: 120px;
+        height: 120px;
+    }
+}
+    </style>
+</head>
+
+<body>
+
+    <div class="bg"></div>
+
+    <audio id="bgMusic" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3" type="audio/mp3">
+    </audio>
+
+    <div class="wrapper">
+        <div class="topbar">
+            <div style="background: var(--panel); padding: 8px 15px; border-radius: 8px; border: 1px solid var(--border);">👨‍🦱 LV. 1</div>
+            
+            <div class="game-title">
+                <div class="arena">ARENA</div>
+                <div class="royale">ROYALE</div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button onclick="toggleMusic()" style="background:var(--panel); border:1px solid var(--border); color:white; padding:10px; cursor:pointer; border-radius:8px;">🔊 MUSIC</button>
+                <div style="background:var(--panel); padding:10px; border-radius:8px; color:var(--gold); font-family: 'Orbitron';">🪙 500</div>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="panel">
+                <div style="padding: 15px; font-family:'Orbitron'; font-size: 10px; color:var(--cyan);">CONNECTED PLAYERS</div>
+                <div class="player-list" id="playerList">
+                    <div class="player-row"><div class="online-dot"></div><span>Shadow_Ninja</span></div>
+                </div>
+            </div>
+
+            <div class="center-content">
+                <div class="nickname-input">
+                    <input type="text" id="nicknameInput" placeholder="ENTER YOUR NICKNAME">
+                </div>
+                <button class="join-btn" onclick="joinArena(); window.location.href = './levels.html';">JOIN ARENA</button>
+                
+
+            </div>
+
+            <div class="panel">
+                <div class="tabs">
+                    <div class="tab active" onclick="showTab('lobby', this)">LOBBY</div>
+                    <div class="tab" onclick="showTab('leaderboard', this)">RANKING</div>
+                </div>
+
+                <div id="lobbyContent" style="display: flex; flex-direction: column; flex: 1;">
+                    <div style="flex:1; display:flex; align-items:center; justify-content:center;">
+                        <div class="char-figure" id="charFigure">
+                             <video autoplay loop muted playsinline><source src="./robort video.mp4" type="video/mp4"></video>
+                        </div>
+                    </div>
+                    <div class="custom-btns">
+                        <div class="custom-btn" onclick="changeChar('armor')">🛡️<span>ARMOR</span></div>
+                        <div class="custom-btn" onclick="changeChar('weapon')">🔫<span>WEAPON</span></div>
+                        <div class="custom-btn" onclick="changeChar('emote')">🕺<span>EMOTE</span></div>
+                    </div>
+                </div>
+
+                <div id="leaderboardContent" style="display: none; padding: 15px; flex-direction: column;">
+                    <div class="lb-row"><span>#1 John</span><span>9000</span></div>
+                    <div class="lb-row"><span>#2 Sarah</span><span>8500</span></div>
+                    <div class="lb-row"><span>#3 Ghost</span><span>7000</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Audio object banayen (Source har jagah same honi chahiye)
+const gameMusic = new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3");
+gameMusic.loop = true;
+
+function handleMusic() {
+    // 2. Storage se check karo music kahan tak chala tha
+    const savedTime = localStorage.getItem('musicTime');
+    const isPlaying = localStorage.getItem('musicPlaying');
+
+    if (savedTime) {
+        gameMusic.currentTime = parseFloat(savedTime);
+    }
+
+    if (isPlaying === 'true') {
+        gameMusic.play().catch(() => {
+            // Browser security: Pehli click par music resume ho jayega
+            window.addEventListener('click', () => {
+                gameMusic.play();
+            }, { once: true });
+        });
+    }
+}
+        // Har agle page par ye code zaroor daalein:
+const nextMusic = new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3");
+nextMusic.loop = true;
+
+function resumeMusic() {
+    const savedTime = localStorage.getItem('arenaMusicTime');
+    const isPlaying = localStorage.getItem('arenaMusicPlaying');
+
+    if (isPlaying === 'true') {
+        if (savedTime) nextMusic.currentTime = parseFloat(savedTime);
+        nextMusic.play().catch(() => {
+            // Browser block kare toh pehli click par resume hoga
+            window.addEventListener('click', () => nextMusic.play(), { once: true });
+        });
+    }
+}
+
+// Har 500ms baad time update karte rahen
+setInterval(() => {
+    if (!nextMusic.paused) {
+        localStorage.setItem('arenaMusicTime', nextMusic.currentTime);
+    }
+}, 500);
+
+resumeMusic();
+        const music = document.getElementById('bgMusic');
+
+        function toggleMusic() {
+            music.paused ? music.play() : music.pause();
+        }
+
+        function showTab(tab, el) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('lobbyContent').style.display = tab === 'lobby' ? 'flex' : 'none';
+            document.getElementById('leaderboardContent').style.display = tab === 'leaderboard' ? 'flex' : 'none';
+        }
+
+        function joinArena() {
+            const input = document.getElementById('nicknameInput');
+            const name = input.value.trim();
+            if (!name) return;
+
+            // Add to Left side
+            const list = document.getElementById('playerList');
+            const row = document.createElement('div');
+            row.className = 'player-row';
+            row.innerHTML = `<div class="online-dot"></div><span>${name}</span>`;
+            list.prepend(row);
+            
+            input.value = '';
+            if (music.paused) music.play();
+        }
+
+        const items = { armor: ['🪖', '🛡️', '🥋'], weapon: ['🗡️', '⚔️', '🔫'], emote: ['😎', '🔥', '💀'] };
+        let idx = { armor: 0, weapon: 0, emote: 0 };
+
+        function changeChar(type) {
+            const fig = document.getElementById('charFigure');
+            idx[type] = (idx[type] + 1) % items[type].length;
+            fig.innerHTML = `<div style="font-size: 80px; display: flex; align-items: center; justify-content: center; height: 100%;">${items[type][idx[type]]}</div>`;
+        }
+    </script>
+</body>
+</html>

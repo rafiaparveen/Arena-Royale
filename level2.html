@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arena Royale - Level 2 (Easy Mode)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap" rel="stylesheet">
+    <style>
+        :root { --cyan: #00e5ff; --red: #ff3f34; --green: #2ecc71; }
+        body { margin: 0; overflow: hidden; background: #050805; font-family: 'Orbitron', sans-serif; cursor: crosshair; }
+
+        #game-world {
+            position: absolute; width: 4000px; height: 4000px;
+            background-color: #0d120d;
+            background-image: 
+                linear-gradient(90deg, transparent 49%, #2c3e50 49%, #2c3e50 51%, transparent 51%),
+                linear-gradient(0deg, transparent 49%, #2c3e50 49%, #2c3e50 51%, transparent 51%);
+            background-size: 1500px 1500px;
+        }
+
+        /* UI Panel */
+        .ui-panel {
+            position: fixed; top: 20px; left: 20px; z-index: 1000;
+            background: rgba(0,0,0,0.9); padding: 20px; border: 2px solid var(--cyan); border-radius: 10px; color: white;
+        }
+        .hp-container { width: 200px; height: 15px; background: #222; border-radius: 10px; overflow: hidden; border: 1px solid #555; margin: 10px 0; }
+        #player-hp-fill { height: 100%; width: 100%; background: var(--green); transition: 0.2s; }
+
+        /* Pause Button */
+        #pause-trigger {
+            position: fixed; top: 20px; right: 200px; z-index: 1001;
+            background: rgba(0,0,0,0.8); color: var(--cyan); border: 2px solid var(--cyan);
+            padding: 10px 15px; cursor: pointer; border-radius: 5px; font-family: 'Orbitron';
+        }
+
+        /* Radar */
+        #radar {
+            position: fixed; top: 20px; right: 20px; width: 140px; height: 140px;
+            background: rgba(0, 30, 0, 0.8); border: 2px solid var(--cyan); border-radius: 50%; z-index: 1000;
+        }
+        .radar-dot { position: absolute; width: 8px; height: 8px; background: var(--red); border-radius: 50%; }
+
+        /* Environment & Characters */
+        .tree { position: absolute; font-size: 80px; z-index: 600; pointer-events: none; }
+        #heli { position: absolute; font-size: 110px; z-index: 2500; pointer-events: none; transition: 0.1s linear; }
+        .human { position: absolute; width: 60px; height: 60px; z-index: 500; display: flex; align-items: center; justify-content: center; }
+        .emoji { font-size: 50px; z-index: 5; }
+        .gun-arm { position: absolute; width: 40px; height: 12px; background: #000; right: -12px; top: 28px; border-radius: 5px; transform-origin: left center; }
+        .flash { position: absolute; right: -20px; top: -10px; width: 20px; height: 20px; background: orange; border-radius: 50%; display: none; }
+
+        /* Bullets */
+        .bullet { position: absolute; width: 18px; height: 6px; background: #00e5ff; border-radius: 3px; z-index: 400; box-shadow: 0 0 10px #00e5ff; }
+        .e-bullet { position: absolute; width: 12px; height: 4px; background: #ff4757; border-radius: 2px; z-index: 400; }
+
+        /* Menus */
+        #menu, #pause-menu {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 5000;
+            display: none; flex-direction: column; align-items: center; justify-content: center; color: white;
+            backdrop-filter: blur(5px);
+        }
+        .btn { margin: 10px; padding: 15px 50px; background: var(--cyan); border: none; cursor: pointer; font-family: 'Orbitron'; font-weight: bold; color: #000; font-size: 20px; border-radius: 5px; min-width: 250px; }
+        .btn-secondary { background: #555; color: white; }
+        /* ================= RESPONSIVE FIX ================= */
+
+/* Tablet */
+@media (max-width: 1024px) {
+
+    .ui-panel {
+        top: 10px;
+        left: 10px;
+        padding: 15px;
+        transform: scale(0.9);
+        transform-origin: top left;
+    }
+
+    #pause-trigger {
+        top: 10px;
+        right: 150px;
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    #radar {
+        width: 120px;
+        height: 120px;
+        top: 10px;
+        right: 10px;
+    }
+}
+
+
+/* Mobile */
+@media (max-width: 768px) {
+
+    body {
+        cursor: default;
+    }
+
+    .ui-panel {
+        top: 5px;
+        left: 5px;
+        padding: 10px;
+        transform: scale(0.8);
+    }
+
+    #pause-trigger {
+        top: 5px;
+        right: 110px;
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+
+    #radar {
+        width: 90px;
+        height: 90px;
+        top: 5px;
+        right: 5px;
+    }
+
+    /* Menu Buttons */
+    .btn {
+        font-size: 14px;
+        padding: 12px 25px;
+        min-width: 180px;
+    }
+
+    #menu h1,
+    #pause-menu h1 {
+        font-size: 1.5rem;
+        text-align: center;
+    }
+}
+
+
+/* Small Phones */
+@media (max-width: 480px) {
+
+    .ui-panel {
+        transform: scale(0.7);
+    }
+
+    #pause-trigger {
+        right: 90px;
+        font-size: 10px;
+    }
+
+    #radar {
+        width: 70px;
+        height: 70px;
+    }
+
+    .btn {
+        font-size: 12px;
+        padding: 10px 20px;
+    }
+
+    #menu h1,
+    #pause-menu h1 {
+        font-size: 1.2rem;
+    }
+}
+    </style>
+</head>
+<body>
+
+    <div class="ui-panel">
+        <div style="color: var(--cyan); font-size: 22px;">LEVEL 2: TAIMUR</div>
+        <div class="hp-container"><div id="player-hp-fill"></div></div>
+        <div id="timer" style="font-size: 18px;">TIME: 90s</div>
+        <div style="font-size: 14px; margin-top: 5px;">REMAINING: <span id="kill-count">8</span></div>
+    </div>
+
+    <button id="pause-trigger" onclick="togglePause()">PAUSE (ESC)</button>
+
+    <div id="radar"></div>
+    
+    <div id="menu">
+        <h1 id="menu-title">MISSION CLEARED</h1>
+        <button class="btn" onclick="location.reload()">NEXT LEVEL</button>
+        <button class="btn btn-secondary" onclick="window.location.href = './levels.html'">BACK TO LEVELS</button>
+    </div>
+
+    <div id="pause-menu">
+        <h1 style="color: var(--cyan); margin-bottom: 20px;">SYSTEM PAUSED</h1>
+        <button class="btn" onclick="togglePause()">RESUME MISSION</button>
+        <button class="btn btn-secondary" onclick="window.location.href = './levels.html'">QUIT TO LOBBY</button>
+    </div>
+
+    <audio id="bgMusic" loop src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"></audio>
+    <audio id="sndShot" src="https://www.soundjay.com/mechanical/sounds/gun-gunshot-01.mp3"></audio>
+    <audio id="sndKill" src="https://assets.mixkit.co/active_storage/sfx/1691/1691-preview.mp3"></audio>
+
+    <div id="game-world">
+        <div id="heli">🚁</div>
+        <div id="player" class="human">
+            <div class="emoji">🥷</div>
+            <div class="gun-arm" id="gun-arm"><div class="flash" id="m-flash"></div></div>
+        </div>
+    </div>
+
+    <script>
+        const world = document.getElementById('game-world');
+        const player = document.getElementById('player');
+        const gunArm = document.getElementById('gun-arm');
+        const heli = document.getElementById('heli');
+        const radar = document.getElementById('radar');
+        const hpFill = document.getElementById('player-hp-fill');
+        const menu = document.getElementById('menu');
+        const pauseMenu = document.getElementById('pause-menu');
+
+        let pX = 2000, pY = 2000, pHP = 100, remaining = 8, timeLeft = 90;
+        let enemies = [], trees = [], keys = {}, angle = 0, isPaused = false;
+
+        function init() {
+            for(let i=0; i<40; i++) {
+                let tx = Math.random() * 3800 + 100;
+                let ty = Math.random() * 3800 + 100;
+                if(Math.hypot(tx-pX, ty-pY) < 250) continue;
+                let t = document.createElement('div');
+                t.className = 'tree'; t.innerHTML = '🌲';
+                t.style.left = tx + 'px'; t.style.top = ty + 'px';
+                world.appendChild(t);
+                trees.push({x: tx + 40, y: ty + 40});
+            }
+            spawnEnemies(8); 
+        }
+
+        function togglePause() {
+            if(menu.style.display === 'flex') return;
+            isPaused = !isPaused;
+            pauseMenu.style.display = isPaused ? 'flex' : 'none';
+            if(!isPaused) {
+                document.getElementById('bgMusic').play();
+                update();
+            } else {
+                document.getElementById('bgMusic').pause();
+            }
+        }
+
+        window.onkeydown = e => { 
+            if(e.code === 'Escape') togglePause();
+            keys[e.code] = true; 
+            if(!isPaused) document.getElementById('bgMusic').play(); 
+        };
+        window.onkeyup = e => keys[e.code] = false;
+
+        window.onmousemove = e => {
+            if(isPaused) return;
+            const rect = player.getBoundingClientRect();
+            angle = Math.atan2(e.clientY - (rect.top + 30), e.clientX - (rect.left + 30));
+            gunArm.style.transform = `rotate(${angle}rad)`;
+        };
+
+        window.onmousedown = () => {
+            if(isPaused || menu.style.display === 'flex') return;
+            document.getElementById('sndShot').currentTime = 0;
+            document.getElementById('sndShot').play();
+            document.getElementById('m-flash').style.display = 'block';
+            setTimeout(() => document.getElementById('m-flash').style.display = 'none', 50);
+            fire(pX + 30, pY + 30, angle, true);
+        };
+
+        function fire(x, y, ang, isPlayer) {
+            const b = document.createElement('div');
+            b.className = isPlayer ? 'bullet' : 'e-bullet';
+            b.style.left = x + 'px'; b.style.top = y + 'px';
+            b.style.transform = `rotate(${ang}rad)`;
+            world.appendChild(b);
+            const speed = isPlayer ? 30 : 12;
+            const vx = Math.cos(ang) * speed, vy = Math.sin(ang) * speed;
+            
+            let bLoop = setInterval(() => {
+                if(isPaused) return;
+                x += vx; y += vy;
+                b.style.left = x + 'px'; b.style.top = y + 'px';
+                
+                if(isPlayer) {
+                    enemies.forEach((en, i) => {
+                        if(Math.hypot(x - en.x, y - en.y) < 45) {
+                            document.getElementById('sndKill').play();
+                            en.el.remove(); en.dot.remove(); enemies.splice(i, 1);
+                            remaining--; document.getElementById('kill-count').innerText = remaining;
+                            if(remaining <= 0) showMenu("LEVEL 2 CLEARED!");
+                            b.remove(); clearInterval(bLoop);
+                        }
+                    });
+                } else {
+                    if(Math.hypot(x - (pX+30), y - (pY+30)) < 30) {
+                        pHP -= 5; hpFill.style.width = pHP + '%';
+                        if(pHP <= 0) showMenu("GAME OVER");
+                        b.remove(); clearInterval(bLoop);
+                    }
+                }
+                trees.forEach(tr => { if(Math.hypot(x - tr.x, y - tr.y) < 35) { b.remove(); clearInterval(bLoop); } });
+                if(Math.hypot(x-pX, y-pY) > 1000) { b.remove(); clearInterval(bLoop); }
+            }, 20);
+        }
+
+        function spawnEnemies(count) {
+            for(let i=0; i<count; i++) {
+                const div = document.createElement('div');
+                div.className = 'human';
+                div.innerHTML = `<div class="emoji">💂</div>`;
+                let ex = 400 + Math.random() * 3200;
+                let ey = 400 + Math.random() * 3200;
+                div.style.left = ex + 'px'; div.style.top = ey + 'px';
+                world.appendChild(div);
+                const dot = document.createElement('div');
+                dot.className = 'radar-dot'; radar.appendChild(dot);
+                enemies.push({ el: div, x: ex, y: ey, dot: dot, lastFire: Date.now() + Math.random()*2000 });
+            }
+        }
+
+        function update() {
+            if(isPaused || menu.style.display === 'flex') return;
+            
+            let nX = pX, nY = pY;
+            const s = 8;
+            if(keys['KeyW']) nY -= s; if(keys['KeyS']) nY += s;
+            if(keys['KeyA']) nX -= s; if(keys['KeyD']) nX += s;
+
+            let canMove = true;
+            trees.forEach(tr => { if(Math.hypot(nX + 30 - tr.x, nY + 30 - tr.y) < 60) canMove = false; });
+            if(canMove) { pX = nX; pY = nY; }
+
+            player.style.left = pX + 'px'; player.style.top = pY + 'px';
+            heli.style.left = (pX - 100) + 'px'; heli.style.top = (pY - 150) + 'px';
+
+            window.scrollTo(pX - window.innerWidth/2, pY - window.innerHeight/2);
+
+            enemies.forEach(en => {
+                const dx = pX - en.x, dy = pY - en.y, dist = Math.hypot(dx, dy);
+                if(dist > 200) { en.x += (dx/dist)*0.4; en.y += (dy/dist)*0.4; }
+                en.el.style.left = en.x + 'px'; en.el.style.top = en.y + 'px';
+                en.dot.style.left = 70 + (en.x - pX) / 25 + 'px';
+                en.dot.style.top = 70 + (en.y - pY) / 25 + 'px';
+
+                if(dist < 500 && Date.now() - en.lastFire > 4000) {
+                    fire(en.x + 30, en.y + 30, Math.atan2(pY - en.y, pX - en.x), false);
+                    en.lastFire = Date.now();
+                }
+            });
+            requestAnimationFrame(update);
+        }
+
+        function showMenu(txt) { menu.style.display = 'flex'; document.getElementById('menu-title').innerText = txt; }
+
+        setInterval(() => {
+            if(!isPaused && timeLeft > 0 && menu.style.display !== 'flex') {
+                timeLeft--; document.getElementById('timer').innerText = `TIME: ${timeLeft}s`;
+            } else if(timeLeft <= 0) showMenu("GAME OVER");
+        }, 1000);
+
+        init(); update();
+    </script>
+</body>
+</html>
